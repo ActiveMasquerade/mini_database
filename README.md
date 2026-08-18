@@ -147,7 +147,6 @@ include/{common,parser,planner,execution,catalog,storage,pager,btree,wal,transac
 src/               (mirrors include/, one CMake target per subsystem)
 tests/             (mirrors include/, one GoogleTest binary per subsystem)
 benchmark/         (Google Benchmark target + report generator)
-docs/rfcs/         (design decisions recorded as they were made)
 ```
 
 Each subsystem owns its public interface under `include/<subsystem>/` and
