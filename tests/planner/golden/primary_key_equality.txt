@@ -1,0 +1,3 @@
+-- SELECT * FROM docs WHERE id = 7;
+Projection(*)
+  PrimaryKeyScan(docs, pk = 7)

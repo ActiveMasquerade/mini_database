@@ -1,0 +1,1 @@
+vectorlite_add_test(catalog catalog_test catalog_test.cpp)

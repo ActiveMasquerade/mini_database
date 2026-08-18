@@ -1,0 +1,1 @@
+vectorlite_add_test(transaction transaction_test transaction_test.cpp)

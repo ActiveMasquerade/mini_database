@@ -1,0 +1,1 @@
+target_sources(vectorlite PRIVATE transaction_manager.cpp)

@@ -1,0 +1,3 @@
+-- SELECT * FROM docs;
+Projection(*)
+  SeqScan(docs)

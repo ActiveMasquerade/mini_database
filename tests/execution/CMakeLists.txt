@@ -1,0 +1,1 @@
+vectorlite_add_test(execution execution_test execution_test.cpp)

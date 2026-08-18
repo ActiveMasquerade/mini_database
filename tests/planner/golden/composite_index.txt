@@ -1,0 +1,3 @@
+-- SELECT * FROM docs WHERE author = 'Alice' AND year = 2020;
+Projection(*)
+  IndexScan(docs USING idx_author_year, author = 'Alice' AND year = 2020)

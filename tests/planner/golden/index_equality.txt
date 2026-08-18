@@ -1,0 +1,3 @@
+-- SELECT * FROM docs WHERE author = 'Alice';
+Projection(*)
+  IndexScan(docs USING idx_author, author = 'Alice')

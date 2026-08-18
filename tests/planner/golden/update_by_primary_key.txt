@@ -1,0 +1,3 @@
+-- UPDATE docs SET title = 'new' WHERE id = 3;
+Update(docs, title = 'new')
+  PrimaryKeyScan(docs, pk = 3)

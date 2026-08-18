@@ -1,0 +1,20 @@
+---
+BasedOnStyle: Google
+Standard: Latest
+ColumnLimit: 80
+DerivePointerAlignment: false
+PointerAlignment: Left
+IncludeBlocks: Regroup
+IncludeCategories:
+  # C system headers.
+  - Regex: '^<[a-z_]+\.h>'
+    Priority: 1
+  # C++ standard library.
+  - Regex: '^<[a-z_]+>'
+    Priority: 2
+  # Third-party (GoogleTest, Google Benchmark, ...).
+  - Regex: '^<(gtest|gmock|benchmark)/'
+    Priority: 3
+  # VectorLite public headers.
+  - Regex: '^"'
+    Priority: 4

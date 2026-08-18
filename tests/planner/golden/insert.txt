@@ -1,0 +1,2 @@
+-- INSERT INTO docs (id, author) VALUES (1, 'Alice'), (2, 'Bob');
+Insert(docs, 2 rows)

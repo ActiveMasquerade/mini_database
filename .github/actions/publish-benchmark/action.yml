@@ -1,0 +1,62 @@
+name: "Publish benchmark result"
+description: "Appends a single benchmark-result.json (see BENCHMARK_SCHEMA.md) to benchmark-history.json on the benchmark-data branch, keeping it fetchable by the dashboard via raw.githubusercontent.com."
+
+inputs:
+  result-file:
+    description: "Path to the single-run result JSON produced this run"
+    required: true
+  history-branch:
+    description: "Orphan branch that stores only benchmark-history.json"
+    required: false
+    default: "benchmark-data"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Checkout history branch
+      shell: bash
+      run: |
+        git fetch origin ${{ inputs.history-branch }} || true
+        if git show-ref --verify --quiet refs/remotes/origin/${{ inputs.history-branch }}; then
+          git worktree add /tmp/history origin/${{ inputs.history-branch }}
+        else
+          git worktree add --detach /tmp/history
+          rm -rf /tmp/history/*
+          echo "[]" > /tmp/history/benchmark-history.json
+          (cd /tmp/history && git checkout --orphan ${{ inputs.history-branch }} && git add -A && git commit -m "init benchmark-history")
+        fi
+
+    - name: Append result
+      shell: bash
+      run: |
+        python3 - "$RESULT_FILE" /tmp/history/benchmark-history.json <<'EOF'
+        import json, sys
+        result_path, history_path = sys.argv[1], sys.argv[2]
+        with open(result_path) as f:
+            result = json.load(f)
+        with open(history_path) as f:
+            history = json.load(f)
+        history.append(result)
+        # Keep the last 500 runs per project so the file doesn't grow unbounded.
+        by_project = {}
+        for r in history:
+            by_project.setdefault(r["project"], []).append(r)
+        trimmed = []
+        for proj, runs in by_project.items():
+            trimmed.extend(runs[-500:])
+        trimmed.sort(key=lambda r: r["timestamp"])
+        with open(history_path, "w") as f:
+            json.dump(trimmed, f, indent=2)
+        EOF
+      env:
+        RESULT_FILE: ${{ inputs.result-file }}
+
+    - name: Commit and push
+      shell: bash
+      run: |
+        cd /tmp/history
+        git config user.name "benchmark-bot"
+        git config user.email "actions@github.com"
+        git add benchmark-history.json
+        git commit -m "bench: append ${{ github.sha }}" || echo "no changes"
+        git push origin HEAD:${{ inputs.history-branch }}

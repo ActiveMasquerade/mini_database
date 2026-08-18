@@ -1,0 +1,5 @@
+-- SELECT title FROM docs ORDER BY year DESC LIMIT 5;
+Projection(title)
+  Limit(limit=5)
+    Sort(year DESC)
+      SeqScan(docs)

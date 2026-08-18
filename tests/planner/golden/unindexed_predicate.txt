@@ -1,0 +1,4 @@
+-- SELECT * FROM docs WHERE year > 2000;
+Projection(*)
+  Filter((year > 2000))
+    SeqScan(docs)

@@ -1,0 +1,4 @@
+-- SELECT * FROM docs WHERE author = 'Alice' AND title <> 'x';
+Projection(*)
+  Filter((title <> 'x'))
+    IndexScan(docs USING idx_author, author = 'Alice')

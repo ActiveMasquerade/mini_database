@@ -1,0 +1,3 @@
+-- SELECT id, title FROM docs WHERE id >= 10 AND id <= 20;
+Projection(id, title)
+  PrimaryKeyScan(docs, 10 <= pk <= 20)

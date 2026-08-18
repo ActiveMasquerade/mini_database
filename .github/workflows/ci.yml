@@ -1,0 +1,89 @@
+name: VectorLite CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  BUILD_TYPE: Release
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tooling
+        run: sudo apt-get update && sudo apt-get install -y clang-format-18 clang-tidy-18
+      - name: clang-format check
+        run: |
+          find include src tests -regex '.*\.\(cpp\|hpp\|h\)' \
+            | xargs clang-format-18 --dry-run --Werror
+      - name: Configure (for compile_commands.json)
+        run: cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+      - name: clang-tidy check
+        run: find src -name '*.cpp' | xargs -I{} clang-tidy-18 -p build {}
+
+  build-and-test:
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        compiler: [gcc-14, clang-18]
+        exclude:
+          - os: macos-latest
+            compiler: gcc-14
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DVECTORLITE_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Property-based B+Tree invariant fuzz (short run in CI)
+        run: ./build/tests/btree/btree_property_test --fuzz-iterations=20000
+
+  benchmark:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DVECTORLITE_BUILD_BENCHMARKS=ON
+      - name: Build benchmarks
+        run: cmake --build build --target vectorlite_benchmark --parallel
+      - name: Run benchmarks -> schema JSON
+        run: |
+          ./build/benchmark/vectorlite_benchmark \
+            --benchmark_format=json --benchmark_out=raw_bench.json
+          ./build/benchmark/report_writer \
+            --project vectorlite \
+            --commit "${{ github.sha }}" \
+            --branch "${{ github.ref_name }}" \
+            --ci-run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --in raw_bench.json --out benchmark-result.json
+      - name: Append to benchmark-data branch history
+        uses: ./.github/actions/publish-benchmark
+        with:
+          result-file: benchmark-result.json
+
+  definition-of-done:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail on TODO/FIXME
+        run: |
+          if grep -rn --include='*.cpp' --include='*.hpp' --include='*.h' -E 'TODO|FIXME' include src; then
+            echo "::error::TODO/FIXME comments found."
+            exit 1
+          fi
+      - name: Enforce dependency rules (no forbidden includes)
+        run: |
+          ! grep -rl '#include "platform/' src/storage src/btree src/pager src/wal src/transaction src/vector src/execution src/planner src/parser src/catalog 2>/dev/null | grep -q . \
+            || (echo "::error::Core module includes platform/ — forbidden by §7." && exit 1)

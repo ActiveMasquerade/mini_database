@@ -1,0 +1,5 @@
+-- SELECT id FROM docs ORDER BY embedding <=> ? LIMIT 10;
+Projection(id)
+  Limit(limit=10)
+    VectorScan(embedding <=> ?0, k=10)
+      SeqScan(docs)
